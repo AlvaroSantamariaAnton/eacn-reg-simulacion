@@ -24,9 +24,9 @@ La clave es la autonomía: un tramo de vuelo solo se puede operar si una aeronav
 | `eacn_reg.py` | **Núcleo del proyecto.** Contiene todo el modelo: generación de instancias, cálculo de caminos, formulación matemática (ecuaciones 1–24 del artículo), métodos de resolución (exacto, heurística Kernel Search y frente de Pareto) y un verificador independiente. Ejecutado directamente, lanza unas pruebas de validación. |
 | `experimentos.py` | Reproduce los experimentos de la sección 4 del documento y genera sus figuras (PDF) y tablas (LaTeX) en la carpeta `salida/`. |
 | `index.html` | Interfaz web: formulario de parámetros, mapa de la red resuelta, indicadores y frente de Pareto. |
-| `api/solve.py` | Función que conecta la web con el modelo. En Vercel se ejecuta en el servidor; en local la usa `servidor_local.py`. |
-| `servidor_local.py` | Arranca la web en tu ordenador, sin necesidad de Vercel. |
-| `requirements.txt` | Librerías de Python necesarias (las instala Vercel automáticamente). |
+| `app.py` | Aplicación web (WSGI) que conecta la interfaz con el modelo: sirve `index.html` y responde a los cálculos en `/api/solve`. Es lo que ejecuta Vercel. |
+| `servidor_local.py` | Arranca la misma aplicación (`app.py`) en tu ordenador, sin necesidad de Vercel. |
+| `pyproject.toml` | Dependencias de Python y punto de entrada para Vercel (`app:app`). |
 | `vercel.json` | Configuración del despliegue en Vercel (tiempo máximo de ejecución de 60 s). |
 
 ---
@@ -124,7 +124,7 @@ ks = E.kernel_search(inst)              # heurística del artículo
 ## Despliegue propio en Vercel
 
 1. Sube este repositorio a GitHub.
-2. En https://vercel.com, *Add New → Project*, importa el repositorio y pulsa *Deploy*. No hay que configurar nada más: Vercel detecta `api/solve.py` como función de Python e instala `requirements.txt`.
+2. En https://vercel.com, *Add New → Project*, importa el repositorio y pulsa *Deploy*. No hay que configurar nada más: Vercel lee `pyproject.toml`, instala las dependencias y ejecuta la aplicación `app` de `app.py`.
 
 ## Tecnologías
 

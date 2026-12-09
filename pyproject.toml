@@ -1,0 +1,12 @@
+[project]
+name = "eacn-reg-simulacion"
+version = "1.0.0"
+description = "Simulación del modelo EACN-REG (Kinene et al., 2023) · Optimización en Redes · UAX"
+requires-python = ">=3.12"
+dependencies = [
+    "pulp==2.9.0",
+    "highspy",
+]
+
+[tool.vercel]
+entrypoint = "app:app"

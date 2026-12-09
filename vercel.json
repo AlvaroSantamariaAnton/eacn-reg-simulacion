@@ -1,8 +1,8 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/solve.py": {
-      "maxDuration": 60,
-      "includeFiles": "eacn_reg.py"
+    "app.py": {
+      "maxDuration": 60
     }
   }
 }
