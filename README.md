@@ -37,26 +37,30 @@ Abre **https://eacn-reg-simulacion.vercel.app**. No hace falta instalar nada.
 
 ### Pestaña «Instancia sintética»
 
+Al abrir la página se resuelve la instancia por defecto.
+
 1. Ajusta los parámetros en el panel izquierdo:
-   - **Semilla**: cambia la instancia aleatoria (misma semilla = misma red).
-   - **Máx. bases**: límite opcional al número de bases. Vacío = sin límite.
+   - **Semilla**: cambia la instancia aleatoria (misma semilla = misma red). **Otra red** elige una al azar y la resuelve.
    - **Aeropuertos candidatos**, **malla de zonas**: tamaño de la instancia.
    - **Autonomía τ**: distancia máxima con una carga.
-   - **Tiempo máximo de viaje** y **acceso máximo por carretera**: criterios para considerar razonable un itinerario.
+   - **Duración máxima** y **acceso máximo por carretera**: criterios para considerar razonable un itinerario.
    - **Cobertura medida en**: habitantes o número de zonas.
    - **Método**: exacto (ramificación y corte) o heurística Kernel Search.
+   - **Máximo de bases**: límite opcional al número de bases (solo con el método exacto y el frente de Pareto). Vacío = sin límite.
 2. Pulsa **Resolver**. El mapa muestra:
    - bases de recarga en **rojo** y destino en **negro**;
    - zonas cubiertas en **verde** (más intenso cuanto más pobladas);
    - en **azul**, los tramos de vuelo que usan los itinerarios disponibles.
+
+   Al pasar el ratón por una zona se ve su itinerario más rápido hasta el destino y cuánto dura.
 3. Pulsa **Calcular frente de Pareto** para ver cuánta población se cubre con 1, 2, 3… bases. Haz clic en un punto de la gráfica para ver esa solución en el mapa.
-4. **Modo manual**: haz clic en cualquier aeropuerto del mapa para abrir o cerrar una base. La cobertura se recalcula al instante.
+4. **Modo manual**: haz clic en cualquier aeropuerto del mapa para abrir o cerrar una base. La cobertura se recalcula al instante y se compara con la solución calculada.
 
 > La web tiene un límite de 60 segundos por cálculo. Con los valores por defecto (20 aeropuertos) tarda unos segundos; con más de 30 aeropuertos puede no terminar a tiempo.
 
 ### Pestaña «Ejemplo A–B–C»
 
-El ejemplo numérico del documento: tres aeropuertos en línea. Mueve la autonomía y el número de bases para ver cuándo cada tramo es operable y cuánta población queda cubierta.
+El ejemplo numérico del documento: tres aeropuertos en línea. Mueve la autonomía y el número de bases, o pulsa un aeropuerto para abrir o cerrar una base. Las barras muestran si cada tramo cumple ρ_i + d_ij + ρ_j ≤ τ.
 
 ---
 
