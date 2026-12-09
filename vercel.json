@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/solve.py": {
+      "maxDuration": 60,
+      "includeFiles": "eacn_reg.py"
+    }
+  }
+}

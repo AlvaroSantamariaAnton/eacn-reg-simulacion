@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EACN-REG · Bases de recarga para aviación eléctrica regional</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d2433; --muted: #667085; --line: #e3e1da;
+    --accent: #1f5fbf; --accent-soft: #e6eefb; --base: #d1392b; --ok: #2f8f5b;
+    --ok-soft: #cfe9d9; --warn: #b7791f; --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.45; }
+  header { padding: 22px 32px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .tabs { display: flex; gap: 4px; margin-top: 14px; }
+  .tab { border: 1px solid var(--line); background: var(--bg); padding: 7px 14px; border-radius: 8px 8px 0 0;
+         cursor: pointer; font: inherit; color: var(--muted); border-bottom: none; }
+  .tab.activa { background: var(--panel); color: var(--ink); font-weight: 600; }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 32px 40px; max-width: 1400px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+              margin: 0 0 12px; font-weight: 600; }
+  label { display: block; font-size: 12.5px; color: var(--muted); margin: 12px 0 4px; }
+  label b { color: var(--ink); font-weight: 600; float: right; font-family: var(--mono); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=number], select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px;
+                               font: inherit; background: #fff; }
+  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: none; background: #fff; padding: 7px; font: inherit; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .botones { display: grid; gap: 8px; margin-top: 18px; }
+  .btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 10px; border-radius: 8px;
+         font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.sec { background: #fff; color: var(--accent); }
+  .btn:disabled { opacity: 0.5; cursor: wait; }
+  .nota { font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .derecha { display: grid; gap: 20px; min-width: 0; }
+  .mapa-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; }
+  @media (max-width: 1150px) { .mapa-wrap { grid-template-columns: 1fr; } }
+  svg { display: block; width: 100%; height: auto; }
+  #mapa { background: #fbfaf7; border-radius: 8px; border: 1px solid var(--line); }
+  .kpis { display: grid; gap: 10px; align-content: start; }
+  .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .kpi .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .estado { font-size: 13px; color: var(--muted); min-height: 20px; }
+  .estado.err { color: var(--base); }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft);
+          color: var(--accent); font-size: 12px; margin: 2px; font-family: var(--mono); }
+  .chip.base { background: #fbe3e0; color: var(--base); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  tr.sel td { background: var(--accent-soft); }
+  .oculto { display: none !important; }
+  #tooltip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; padding: 6px 9px;
+             border-radius: 6px; font-size: 12px; opacity: 0; transition: opacity .1s; font-family: var(--mono); }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line);
+             border-top-color: var(--accent); border-radius: 50%; animation: g 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  footer { padding: 0 32px 30px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>EACN-REG · Red de bases de recarga para aviación eléctrica regional</h1>
+  <p>Implementación del modelo de Kinene, Birolini, Cattaneo y Andersson Granberg (2023), <i>European Journal of Operational Research</i>, 309(3). Proyecto de Optimización en Redes · Álvaro Santamaría Antón · UAX</p>
+  <div class="tabs">
+    <button class="tab activa" data-tab="sintetica">Instancia sintética</button>
+    <button class="tab" data-tab="abc">Ejemplo A–B–C</button>
+  </div>
+</header>
+
+<!-- ===================== Instancia sintética ===================== -->
+<main id="vista-sintetica">
+  <section class="panel">
+    <h2>Parámetros</h2>
+    <div class="fila">
+      <div><label>Semilla</label><input id="semilla" type="number" value="1" min="1"></div>
+      <div><label>Máx. bases</label><input id="max_bases" type="number" min="0" placeholder="sin límite"></div>
+    </div>
+    <label>Aeropuertos candidatos |N| <b id="v-n">20</b></label>
+    <input id="n_aeropuertos" type="range" min="5" max="35" value="20">
+    <label>Malla de zonas <b id="v-malla">8×8</b></label>
+    <input id="malla" type="range" min="4" max="14" value="8">
+    <label>Autonomía τ <b id="v-tau">400 km</b></label>
+    <input id="tau" type="range" min="150" max="900" step="50" value="400">
+    <label>Tiempo máximo de viaje <b id="v-viaje">4,0 h</b></label>
+    <input id="max_viaje_h" type="range" min="2" max="6" step="0.5" value="4">
+    <label>Acceso máximo por carretera <b id="v-acceso">90 min</b></label>
+    <input id="max_acceso_min" type="range" min="30" max="150" step="15" value="90">
+    <label>Cobertura medida en</label>
+    <div class="seg" id="pesos"><button data-v="poblacion" class="on">Habitantes</button><button data-v="zonas">Zonas</button></div>
+    <label>Método</label>
+    <div class="seg" id="metodo"><button data-v="lex" class="on">Exacto (B&amp;C)</button><button data-v="ks">Kernel Search</button></div>
+    <div class="botones">
+      <button class="btn" id="btn-resolver">Resolver</button>
+      <button class="btn sec" id="btn-pareto">Calcular frente de Pareto</button>
+    </div>
+    <p class="nota">Región de 600 × 600 km. Las zonas a menos de 2 h por carretera del destino se consideran ya conectadas, como el área de Estocolmo en el artículo. Haz clic en un aeropuerto del mapa para abrir o cerrar una base y evaluar la configuración al instante.</p>
+  </section>
+
+  <section class="derecha">
+    <div class="panel">
+      <h2>Red y solución</h2>
+      <div class="estado" id="estado">Pulsa «Resolver» para generar una instancia y optimizarla.</div>
+      <div class="mapa-wrap">
+        <div>
+          <svg id="mapa" viewBox="0 0 600 600"></svg>
+          <div class="leyenda">
+            <span><i class="sw" style="background:var(--base)"></i>Base de recarga</span>
+            <span><i class="sw" style="background:#1d2433"></i>Destino</span>
+            <span><i class="sw" style="background:#9aa3b2"></i>Aeropuerto</span>
+            <span><i class="sw" style="background:var(--ok-soft);border:1px solid var(--ok)"></i>Zona cubierta</span>
+            <span><i class="sw" style="background:#e9e6de"></i>Zona sin cubrir</span>
+            <span><i class="sw" style="background:#fff;border:1px dashed #c9c5ba"></i>Sin camino admisible / vacía</span>
+            <span><i class="sw" style="background:#f1efe9;border:1px solid #e3e1da"></i>A menos de 2 h del destino (excluida)</span>
+            <span><i class="sw" style="background:var(--accent)"></i>Arco de un camino utilizable</span>
+          </div>
+        </div>
+        <div class="kpis" id="kpis"></div>
+      </div>
+    </div>
+
+    <div class="panel oculto" id="panel-pareto">
+      <h2>Frente de Pareto: cobertura frente a número de bases</h2>
+      <div class="mapa-wrap">
+        <svg id="pareto" viewBox="0 0 560 300"></svg>
+        <div><table id="tabla-pareto"></table></div>
+      </div>
+      <p class="nota">Método de ε-restricción: para cada b se maximiza la cobertura (1) con a lo sumo b bases. Haz clic en un punto para ver esa configuración en el mapa.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== Ejemplo A–B–C ===================== -->
+<main id="vista-abc" class="oculto">
+  <section class="panel">
+    <h2>Ejemplo del informe 2</h2>
+    <p class="nota" style="margin-top:0">Arcos A–B = 40 km y B–C = 60 km. Las zonas de A (700 hab.) y B (300 hab.) quieren llegar a C por los caminos A–B–C y B–C.</p>
+    <label>Autonomía τ <b id="v-tau-abc">120 km</b></label>
+    <input id="tau-abc" type="range" min="80" max="160" step="5" value="120">
+    <label>Máx. bases <b id="v-b-abc">1</b></label>
+    <input id="b-abc" type="range" min="1" max="3" value="1">
+    <div class="botones"><button class="btn" id="btn-abc">Resolver</button></div>
+  </section>
+  <section class="derecha">
+    <div class="panel">
+      <h2>Solución</h2>
+      <div class="estado" id="estado-abc"></div>
+      <svg id="svg-abc" viewBox="0 0 620 170"></svg>
+      <table id="tabla-abc" style="margin-top:14px"></table>
+    </div>
+  </section>
+</main>
+
+<footer>Modelo resuelto con PuLP + HiGHS (formulación reforzada, ecuaciones 1–24 del artículo). Código: <code>eacn_reg.py</code>.</footer>
+<div id="tooltip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString('es-ES');
+const pct = x => (100 * x).toLocaleString('es-ES', {maximumFractionDigits: 1}) + ' %';
+let datos = null;      // última instancia recibida
+let bases = new Set(); // configuración mostrada
+let tooltip = $('#tooltip');
+
+// ---------- controles ----------
+const sliders = {
+  n_aeropuertos: v => $('#v-n').textContent = v,
+  malla: v => $('#v-malla').textContent = `${v}×${v}`,
+  tau: v => $('#v-tau').textContent = `${v} km`,
+  max_viaje_h: v => $('#v-viaje').textContent = (+v).toLocaleString('es-ES', {minimumFractionDigits: 1}) + ' h',
+  max_acceso_min: v => $('#v-acceso').textContent = `${v} min`,
+};
+for (const [id, f] of Object.entries(sliders)) $('#' + id).addEventListener('input', e => f(e.target.value));
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target));
+}));
+const segVal = id => $(`#${id} .on`).dataset.v;
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('activa', x === t));
+  $('#vista-sintetica').classList.toggle('oculto', t.dataset.tab !== 'sintetica');
+  $('#vista-abc').classList.toggle('oculto', t.dataset.tab !== 'abc');
+}));
+
+function parametros(accion) {
+  const mb = $('#max_bases').value;
+  return {
+    accion, semilla: +$('#semilla').value, n_aeropuertos: +$('#n_aeropuertos').value,
+    malla: +$('#malla').value, tau: +$('#tau').value, max_viaje_h: +$('#max_viaje_h').value,
+    max_acceso_min: +$('#max_acceso_min').value, pesos: segVal('pesos'), metodo: segVal('metodo'),
+    max_bases: mb === '' ? null : +mb,
+  };
+}
+
+async function llamar(p, estadoEl, botones) {
+  const t0 = performance.now();
+  botones.forEach(b => b.disabled = true);
+  const reloj = setInterval(() => {
+    estadoEl.innerHTML = `<span class="spinner"></span>Optimizando… ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+  }, 250);
+  estadoEl.classList.remove('err');
+  try {
+    const r = await fetch('/api/solve', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p)});
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+    return j;
+  } catch (e) {
+    estadoEl.textContent = 'Error: ' + e.message + '. Prueba con una instancia más pequeña.';
+    estadoEl.classList.add('err');
+    return null;
+  } finally {
+    clearInterval(reloj);
+    botones.forEach(b => b.disabled = false);
+  }
+}
+
+// ---------- evaluación en el navegador (misma lógica que evaluar_bases) ----------
+function evaluar(inst, S) {
+  const n = inst.nombres.length, tau = inst.tau, TOL = 1e-6;
+  const dist = new Map(inst.arcos.map(([i, j]) => [i + ',' + j, Math.hypot(inst.coords[i][0] - inst.coords[j][0], inst.coords[i][1] - inst.coords[j][1])]));
+  const vec = Array.from({length: n}, () => []);
+  inst.arcos.forEach(([i, j]) => vec[i].push(j));
+  const rho = Array(n).fill(Infinity);
+  const cola = [];
+  S.forEach(i => { rho[i] = 0; cola.push([0, i]); });
+  while (cola.length) {                         // Dijkstra multiorigen (n pequeño)
+    cola.sort((a, b) => a[0] - b[0]);
+    const [d, u] = cola.shift();
+    if (d > rho[u]) continue;
+    for (const v of vec[u]) {
+      const nd = d + dist.get(v + ',' + u);
+      if (nd < rho[v] - TOL) { rho[v] = nd; cola.push([nd, v]); }
+    }
+  }
+  const zOk = new Set();
+  inst.arcos.forEach(([i, j]) => { if (rho[i] + dist.get(i + ',' + j) + rho[j] <= tau + TOL) zOk.add(i + ',' + j); });
+  const psi = inst.caminos.map(p => p.slice(1).every((v, t) => zOk.has(p[t] + ',' + v)));
+  const zonas = inst.caminos_zona.map(l => l.some(p => psi[p]));
+  const cob = zonas.reduce((s, c, k) => s + (c ? inst.poblacion[k] : 0), 0);
+  return {rho, zOk, psi, zonas, cob};
+}
+
+// ---------- dibujo del mapa ----------
+function dibujarMapa() {
+  const inst = datos.instancia, svg = $('#mapa');
+  const L = inst.meta.lado_km || 600, m = inst.meta.malla, cel = L / m;
+  const ev = evaluar(inst, bases);
+  const maxPop = Math.max(1, ...inst.poblacion);
+  let h = `<rect x="0" y="0" width="${L}" height="${L}" fill="#fbfaf7"/>`;
+  for (let f = 0; f < m; f++) for (let c = 0; c < m; c++)
+    h += `<rect x="${c * cel}" y="${f * cel}" width="${cel}" height="${cel}" fill="#f1efe9" stroke="#e8e5dd" stroke-width="0.6"/>`;
+  inst.zonas.forEach(([x, y], k) => {
+    const pop = inst.poblacion[k], alcanzable = inst.caminos_zona[k].length > 0, a = 0.25 + 0.75 * Math.sqrt(pop / maxPop);
+    let fill = '#ffffff', stroke = '#c9c5ba', dash = '3 3';
+    if (pop > 0 && alcanzable) { dash = ''; stroke = '#e0ddd4'; fill = ev.zonas[k] ? `rgba(47,143,91,${0.18 + 0.5 * a})` : `rgba(160,150,130,${0.15 + 0.35 * a})`; }
+    h += `<rect x="${x - cel / 2 + 1}" y="${y - cel / 2 + 1}" width="${cel - 2}" height="${cel - 2}" rx="3" fill="${fill}" stroke="${stroke}" stroke-dasharray="${dash}" stroke-width="0.8"><title>Zona ${k}: ${fmt(pop)} hab.${alcanzable ? '' : ' (sin camino admisible)'}</title></rect>`;
+  });
+  // arcos: candidatos tenues, arcos de caminos utilizables resaltados
+  const enUso = new Set();
+  inst.caminos.forEach((p, idx) => { if (ev.psi[idx]) p.slice(1).forEach((v, t) => enUso.add(Math.min(p[t], v) + ',' + Math.max(p[t], v))); });
+  const vistos = new Set();
+  inst.arcos.forEach(([i, j]) => {
+    const key = Math.min(i, j) + ',' + Math.max(i, j);
+    if (vistos.has(key)) return; vistos.add(key);
+    const [x1, y1] = inst.coords[i], [x2, y2] = inst.coords[j];
+    if (enUso.has(key)) h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1f5fbf" stroke-width="1.8" stroke-opacity="0.85"/>`;
+    else h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8a93a3" stroke-width="0.5" stroke-opacity="0.18"/>`;
+  });
+  inst.coords.forEach(([x, y], i) => {
+    const esBase = bases.has(i), esDest = i === inst.destino;
+    const rho = isFinite(ev.rho[i]) ? ev.rho[i].toFixed(0) + ' km' : '∞';
+    const tip = `${inst.nombres[i]}${esDest ? ' (destino)' : ''} · ρ = ${rho}${esBase ? ' · BASE' : ''}`;
+    if (esDest) h += `<rect class="ap" data-i="${i}" data-tip="${tip}" x="${x - 8}" y="${y - 8}" width="16" height="16" rx="2" fill="#1d2433" stroke="${esBase ? 'var(--base)' : '#fff'}" stroke-width="${esBase ? 4 : 2}" style="cursor:pointer"/>`;
+    else h += `<circle class="ap" data-i="${i}" data-tip="${tip}" cx="${x}" cy="${y}" r="${esBase ? 9 : 5.5}" fill="${esBase ? 'var(--base)' : '#9aa3b2'}" stroke="#fff" stroke-width="2" style="cursor:pointer"/>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${L} ${L}`);
+  svg.innerHTML = h;
+  svg.querySelectorAll('.ap').forEach(el => {
+    el.addEventListener('mousemove', e => { tooltip.textContent = el.dataset.tip; tooltip.style.opacity = 1; tooltip.style.left = e.clientX + 12 + 'px'; tooltip.style.top = e.clientY + 12 + 'px'; });
+    el.addEventListener('mouseleave', () => tooltip.style.opacity = 0);
+    el.addEventListener('click', () => { const i = +el.dataset.i; bases.has(i) ? bases.delete(i) : bases.add(i); $('#estado').textContent = 'Configuración modificada a mano (evaluada en el navegador).'; dibujarMapa(); });
+  });
+  pintarKpis(ev);
+}
+
+function pintarKpis(ev) {
+  const inst = datos.instancia, s = datos.solucion || {};
+  const usados = new Set(); inst.caminos.forEach(p => p.slice(1).forEach((v, t) => usados.add(p[t] + ',' + v)));
+  const arcOk = [...ev.zOk].filter(k => usados.has(k)).length;
+  const kp = [
+    [fmt(ev.cob), inst.meta.pesos === 'zonas' ? 'zonas cubiertas' : 'habitantes cubiertos'],
+    [pct(ev.cob / Math.max(1, inst.poblacion_alcanzable)), 'de la cobertura alcanzable'],
+    [bases.size, 'bases de recarga'],
+    [`${arcOk} / ${usados.size}`, 'arcos útiles operables'],
+    [`${ev.psi.filter(Boolean).length} / ${inst.n_caminos}`, 'caminos utilizables'],
+  ];
+  if (s.n_variables) kp.push([`${fmt(s.n_variables)} · ${fmt(s.n_restricciones)}`, 'variables · restricciones']);
+  if (s.tiempo_s !== undefined) kp.push([`${s.tiempo_s.toLocaleString('es-ES')} s`, `${s.metodo || ''} · ${s.metodo === 'Kernel Search' ? 'heurística' : (s.estado === 'Optimal' ? 'óptimo' : 'límite de tiempo')}`]);
+  $('#kpis').innerHTML = kp.map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')
+    + `<div class="kpi"><div class="l" style="margin-bottom:4px">Bases</div>${[...bases].sort((a, b) => a - b).map(i => `<span class="chip base">${inst.nombres[i]}</span>`).join('') || '—'}</div>`;
+}
+
+// ---------- frente de Pareto ----------
+function dibujarPareto(puntos, sel) {
+  const W = 560, H = 300, ml = 62, mr = 16, mt = 16, mb = 42;
+  const tope = Math.max(1, datos.instancia.poblacion_alcanzable);
+  const xs = puntos.map(p => p.b), xMax = Math.max(1, ...xs);
+  const X = b => ml + (W - ml - mr) * b / xMax, Y = c => H - mb - (H - mt - mb) * c / tope;
+  let h = '';
+  for (let t = 0; t <= 4; t++) {
+    const c = tope * t / 4;
+    h += `<line x1="${ml}" x2="${W - mr}" y1="${Y(c)}" y2="${Y(c)}" stroke="#ece9e2"/><text x="${ml - 8}" y="${Y(c) + 4}" text-anchor="end" font-size="11" fill="#667085">${t * 25} %</text>`;
+  }
+  xs.forEach(b => h += `<text x="${X(b)}" y="${H - mb + 18}" text-anchor="middle" font-size="11" fill="#667085">${b}</text>`);
+  h += `<text x="${(ml + W - mr) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="#667085">Número máximo de bases (b)</text>`;
+  h += `<text x="14" y="${(mt + H - mb) / 2}" text-anchor="middle" font-size="12" fill="#667085" transform="rotate(-90 14 ${(mt + H - mb) / 2})">Cobertura alcanzable</text>`;
+  h += `<polyline fill="none" stroke="#1f5fbf" stroke-width="2" points="${puntos.map(p => X(p.b) + ',' + Y(p.cobertura)).join(' ')}"/>`;
+  puntos.forEach((p, idx) => h += `<circle class="pp" data-idx="${idx}" cx="${X(p.b)}" cy="${Y(p.cobertura)}" r="${idx === sel ? 7 : 5}" fill="${idx === sel ? 'var(--base)' : '#1f5fbf'}" stroke="#fff" stroke-width="2" style="cursor:pointer"><title>b = ${p.b}: ${fmt(p.cobertura)} (${pct(p.cobertura / tope)})</title></circle>`);
+  $('#pareto').innerHTML = h;
+  $('#pareto').querySelectorAll('.pp').forEach(c => c.addEventListener('click', () => seleccionarPareto(puntos, +c.dataset.idx)));
+  $('#tabla-pareto').innerHTML = `<tr><th>b</th><th>Cobertura</th><th>%</th><th>Bases</th></tr>` + puntos.map((p, idx) =>
+    `<tr class="${idx === sel ? 'sel' : ''}"><td>${p.b}</td><td>${fmt(p.cobertura)}</td><td>${pct(p.cobertura / tope)}</td><td>${p.n_bases}${p.optimo ? '' : '*'}</td></tr>`).join('');
+}
+function seleccionarPareto(puntos, idx) {
+  bases = new Set(puntos[idx].bases);
+  datos.solucion = null;
+  $('#estado').textContent = `Solución del frente con b = ${puntos[idx].b}.`;
+  dibujarMapa(); dibujarPareto(puntos, idx);
+}
+
+// ---------- acciones ----------
+$('#btn-resolver').addEventListener('click', async () => {
+  const j = await llamar(parametros('resolver'), $('#estado'), [$('#btn-resolver'), $('#btn-pareto')]);
+  if (!j) return;
+  datos = j; bases = new Set(j.solucion.bases || []);
+  const i = j.instancia;
+  $('#estado').textContent = `|N| = ${i.nombres.length} aeropuertos · |E| = ${i.n_arcos} arcos · |P| = ${i.n_caminos} caminos · |K| = ${i.n_zonas} zonas`;
+  dibujarMapa();
+});
+$('#btn-pareto').addEventListener('click', async () => {
+  const j = await llamar(parametros('pareto'), $('#estado'), [$('#btn-resolver'), $('#btn-pareto')]);
+  if (!j) return;
+  datos = {instancia: j.instancia, solucion: null};
+  $('#panel-pareto').classList.remove('oculto');
+  $('#estado').textContent = `Frente calculado en ${j.tiempo_s.toLocaleString('es-ES')} s.` + (j.pareto.some(p => !p.optimo) ? ' (*) Punto no probado óptimo en el límite de tiempo.' : '');
+  seleccionarPareto(j.pareto, j.pareto.length - 1);
+});
+
+// ---------- ejemplo A–B–C ----------
+$('#tau-abc').addEventListener('input', e => $('#v-tau-abc').textContent = e.target.value + ' km');
+$('#b-abc').addEventListener('input', e => $('#v-b-abc').textContent = e.target.value);
+$('#btn-abc').addEventListener('click', async () => {
+  const j = await llamar({accion: 'abc', tau: +$('#tau-abc').value, max_bases: +$('#b-abc').value}, $('#estado-abc'), [$('#btn-abc')]);
+  if (!j) return;
+  const inst = j.instancia, s = j.solucion, B = new Set(s.bases), tau = inst.tau;
+  const xs = [90, 250, 490], y = 80;
+  let h = `<line x1="${xs[0]}" y1="${y}" x2="${xs[1]}" y2="${y}" stroke="${s.arcos_operables.some(a => a[0] + a[1] === 1) ? '#1f5fbf' : '#c9c5ba'}" stroke-width="4"/>`;
+  h += `<line x1="${xs[1]}" y1="${y}" x2="${xs[2]}" y2="${y}" stroke="${s.arcos_operables.some(a => a[0] + a[1] === 3) ? '#1f5fbf' : '#c9c5ba'}" stroke-width="4"/>`;
+  h += `<text x="${(xs[0] + xs[1]) / 2}" y="${y - 14}" text-anchor="middle" font-size="13" fill="#667085">40 km</text><text x="${(xs[1] + xs[2]) / 2}" y="${y - 14}" text-anchor="middle" font-size="13" fill="#667085">60 km</text>`;
+  inst.nombres.forEach((nm, i) => {
+    h += `<circle cx="${xs[i]}" cy="${y}" r="20" fill="${B.has(i) ? 'var(--base)' : (i === 2 ? '#1d2433' : '#9aa3b2')}" stroke="#fff" stroke-width="3"/><text x="${xs[i]}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${nm}</text>`;
+    h += `<text x="${xs[i]}" y="${y + 46}" text-anchor="middle" font-size="12" fill="#1d2433">ρ = ${(+s.rho[i]).toFixed(0)} km</text>`;
+    if (i < 2) h += `<text x="${xs[i]}" y="${y + 64}" text-anchor="middle" font-size="11" fill="#667085">${fmt(inst.poblacion[i])} hab.</text>`;
+  });
+  $('#svg-abc').innerHTML = h;
+  const L = (i, j, d) => (+s.rho[i]) + d + (+s.rho[j]);
+  const filas = [['A–B', L(0, 1, 40)], ['B–C', L(1, 2, 60)]];
+  $('#tabla-abc').innerHTML = `<tr><th>Arco</th><th>ρ<sub>i</sub> + d<sub>ij</sub> + ρ<sub>j</sub></th><th>τ</th><th>¿Operable?</th></tr>` +
+    filas.map(([n, l]) => `<tr><td>${n}</td><td>${l.toFixed(0)} km</td><td>${tau} km</td><td>${l <= tau + 1e-6 ? 'Sí' : 'No'}</td></tr>`).join('');
+  $('#estado-abc').innerHTML = `Bases: ${[...B].map(i => `<span class="chip base">${inst.nombres[i]}</span>`).join('') || 'ninguna'} · Población cubierta: <b>${fmt(s.cobertura)}</b> de 1.000 hab.`;
+});
+</script>
+</body>
+</html>
